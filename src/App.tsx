@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Bot, User, Calculator, Trash2, RefreshCw, Plus, Settings, Paperclip, Sigma } from 'lucide-react';
+import { Send, Bot, User, Calculator, Trash2, RefreshCw, Plus, Settings, Paperclip, Sigma, Key, CheckCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import ReactMarkdown from 'react-markdown';
 import remarkMath from 'remark-math';
@@ -12,12 +12,47 @@ import rehypeKatex from 'rehype-katex';
 import { Message } from './types';
 import { streamChat } from './gemini';
 
+declare global {
+  interface Window {
+    aistudio: {
+      hasSelectedApiKey: () => Promise<boolean>;
+      openSelectKey: () => Promise<void>;
+    };
+  }
+}
+
 export default function App() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [hasUserKey, setHasUserKey] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const checkKey = async () => {
+      if (window.aistudio) {
+        try {
+          const hasKey = await window.aistudio.hasSelectedApiKey();
+          setHasUserKey(hasKey);
+        } catch (e) {
+          console.error("Error checking API key status", e);
+        }
+      }
+    };
+    checkKey();
+  }, []);
+
+  const handleConnectKey = async () => {
+    if (window.aistudio) {
+      try {
+        await window.aistudio.openSelectKey();
+        setHasUserKey(true);
+      } catch (e) {
+        console.error("Error opening key selector", e);
+      }
+    }
+  };
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -99,8 +134,57 @@ export default function App() {
           Bài toán mới
         </button>
 
-        <div className="flex-1 overflow-y-auto">
-          <p className="mb-4 text-[10px] font-bold uppercase tracking-widest text-slate-400">Lịch sử giải toán</p>
+        <div className="flex-1 overflow-y-auto px-1">
+          <div className="mb-8 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div className="bg-slate-50 border-b border-slate-200 px-4 py-3 flex items-center justify-between">
+              <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-slate-500">Hạn mức sử dụng</p>
+              <div className={`h-2 w-2 rounded-full ${hasUserKey ? 'bg-emerald-500 animate-pulse' : 'bg-amber-400'}`} />
+            </div>
+            <div className="p-4">
+              {hasUserKey ? (
+                <div className="space-y-3">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+                      <CheckCircle className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-slate-900">Đã kích hoạt khóa</p>
+                      <p className="text-[10px] text-emerald-600 font-medium">Sử dụng không giới hạn</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={handleConnectKey}
+                    className="w-full rounded-lg border border-slate-200 py-2 text-[11px] font-semibold text-slate-600 transition-all hover:bg-slate-50"
+                  >
+                    Thay đổi tài khoản
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <p className="text-[11px] leading-relaxed text-slate-500">
+                    Kết nối tài khoản Gemini cá nhân để sử dụng mô hình Pro với độ chính xác cao và <strong>không giới hạn số lượt giải toán</strong>.
+                  </p>
+                  <button
+                    onClick={handleConnectKey}
+                    className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 py-2.5 text-xs font-bold text-white shadow-md shadow-indigo-100 transition-all hover:bg-indigo-700 hover:shadow-lg active:scale-[0.98]"
+                  >
+                    <Key className="h-3.5 w-3.5" />
+                    Kết nối Google Account
+                  </button>
+                  <a 
+                    href="https://ai.google.dev/gemini-api/docs/billing" 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="block text-center text-[9px] font-medium text-slate-400 hover:text-indigo-500 transition-colors"
+                  >
+                    Tìm hiểu về hạn mức và thanh toán →
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <p className="mb-4 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400 pl-2">Lịch sử giải toán</p>
           <div className="space-y-1">
             <div className="flex cursor-pointer items-center justify-between rounded-md border border-slate-200 bg-slate-100 px-4 py-3 text-sm font-medium text-slate-900 transition-colors">
               <span>Bản nháp hiện tại</span>

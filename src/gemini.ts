@@ -1,13 +1,17 @@
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { Message } from "./types";
 
-const genAI = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY || '',
-});
+function getGenAI() {
+  // Prioritize the user-selected API key from the platform dialog
+  const apiKey = process.env.API_KEY || process.env.GEMINI_API_KEY || '';
+  return new GoogleGenAI({ apiKey });
+}
 
 export async function* streamChat(messages: Message[]) {
   // switching to gemini-3.1-pro-preview for highest mathematical reasoning accuracy
   const model = "gemini-3.1-pro-preview";
+  
+  const ai = getGenAI();
   
   const systemInstruction = 
     "Bạn là một chuyên gia toán học cao cấp với độ chính xác tuyệt đối. " +
@@ -25,7 +29,7 @@ export async function* streamChat(messages: Message[]) {
   const lastMessage = messages[messages.length - 1].content;
 
   try {
-    const response = await genAI.models.generateContentStream({
+    const response = await ai.models.generateContentStream({
       model,
       contents: [
         ...chatHistory,
@@ -33,11 +37,9 @@ export async function* streamChat(messages: Message[]) {
       ],
       config: {
         systemInstruction,
-        // Pro models benefit from more reasoning, but we keep latency in mind.
-        // gemini-3.1-pro-preview doesn't support LOW/MINIMAL thinking level, but we want accuracy.
-        temperature: 0.1, // Lower temperature for higher precision in math
+        temperature: 0.1,
         topP: 0.1,
-        topK: 1, // Focus on the most probable tokens for calculation accuracy
+        topK: 1,
       }
     });
 
@@ -47,6 +49,10 @@ export async function* streamChat(messages: Message[]) {
       }
     }
   } catch (error) {
+    if (error instanceof Error && error.message.includes("Requested entity was not found")) {
+      // This is a sign from the platform that the key might be invalid or needs resetting
+      console.warn("API Key might be invalid, requesting re-selection might be needed.");
+    }
     console.error("Gemini Math Streaming Error:", error);
     throw error;
   }
