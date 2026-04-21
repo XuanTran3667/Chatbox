@@ -1,0 +1,6 @@
+{
+  "name": "FlashChat AI",
+  "description": "A high-performance chatbot powered by Gemini 1.5 Flash, optimized for ultra-low latency and smooth streaming responses.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
