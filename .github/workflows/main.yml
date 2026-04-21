@@ -19,4 +19,4 @@ jobs:
       - name: Run Bot
         run: python main.py
         env:
-          API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
