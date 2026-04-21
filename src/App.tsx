@@ -4,9 +4,11 @@
  */
 
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, Bot, User, Zap, Trash2, RefreshCw, Plus, Settings, Paperclip } from 'lucide-react';
+import { Send, Bot, User, Calculator, Trash2, RefreshCw, Plus, Settings, Paperclip, Sigma } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import ReactMarkdown from 'react-markdown';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
 import { Message } from './types';
 import { streamChat } from './gemini';
 
@@ -65,7 +67,7 @@ export default function App() {
       setMessages(prev => 
         prev.map(msg => 
           msg.id === assistantId 
-            ? { ...msg, content: 'Xin lỗi, đã có lỗi xảy ra khi kết nối với Gemini. Vui lòng thử lại.' } 
+            ? { ...msg, content: 'Xin lỗi, đã có lỗi xảy ra khi kết nối với máy chủ tính toán. Vui lòng thử lại.' } 
             : msg
         )
       );
@@ -84,9 +86,9 @@ export default function App() {
       <aside className="row-span-full flex h-screen flex-col border-r border-slate-200 bg-white p-6 shadow-sm z-20">
         <div className="mb-8 flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-lg shadow-indigo-200">
-            <Zap className="h-6 w-6" />
+            <Sigma className="h-6 w-6" />
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">FlashChat AI</h1>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">MathGenius AI</h1>
         </div>
         
         <button 
@@ -94,18 +96,18 @@ export default function App() {
           className="mb-8 flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 py-3 text-sm font-semibold text-white transition-all hover:bg-slate-800 hover:shadow-lg active:scale-95"
         >
           <Plus className="h-4 w-4" />
-          New Conversation
+          Bài toán mới
         </button>
 
         <div className="flex-1 overflow-y-auto">
-          <p className="mb-4 text-[10px] font-bold uppercase tracking-widest text-slate-400">Recent Sessions</p>
+          <p className="mb-4 text-[10px] font-bold uppercase tracking-widest text-slate-400">Lịch sử giải toán</p>
           <div className="space-y-1">
             <div className="flex cursor-pointer items-center justify-between rounded-md border border-slate-200 bg-slate-100 px-4 py-3 text-sm font-medium text-slate-900 transition-colors">
-              <span>Current Session</span>
+              <span>Bản nháp hiện tại</span>
               <div className="h-2 w-2 rounded-full bg-emerald-500" />
             </div>
-            {['API Pipeline Setup', 'Vector Database Sync', 'Response Streaming Logic'].map((item) => (
-              <div key={item} className="cursor-pointer rounded-md border border-transparent px-4 py-3 text-sm text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-700">
+            {['Tính tích phân bội', 'Giải hệ phương trình', 'Tối ưu hóa hàm số'].map((item) => (
+              <div key={item} className="cursor-pointer rounded-md border border-transparent px-4 py-3 text-sm text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-700 text-ellipsis overflow-hidden whitespace-nowrap">
                 {item}
               </div>
             ))}
@@ -113,32 +115,32 @@ export default function App() {
         </div>
 
         <div className="mt-6 border-t border-slate-100 pt-6 text-[10px] font-medium text-slate-400 uppercase tracking-widest">
-          Pro Account: v2.4.1
+          High Precision Mode: Active
         </div>
       </aside>
 
       {/* Header */}
       <header className="col-start-2 flex items-center justify-between border-b border-slate-200 bg-white px-8 h-16 sticky top-0 z-10 shadow-sm">
         <div className="flex items-center gap-4">
-          <span className="font-bold text-slate-900">Flash Experience</span>
-          <span className="rounded-full bg-slate-100 px-3 py-1 text-[10px] font-bold text-slate-600 border border-slate-200 uppercase tracking-tight">
-            Gemini 1.5 Flash
+          <span className="font-bold text-slate-900">Math Solver</span>
+          <span className="rounded-full bg-indigo-50 px-3 py-1 text-[10px] font-bold text-indigo-600 border border-indigo-100 uppercase tracking-tight">
+            Gemini 3.1 Pro Expertise
           </span>
         </div>
         <div className="flex items-center gap-6 text-sm font-medium text-slate-600">
           <div className="flex items-center gap-2">
             <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            System Ready
+            Vận hành chính xác
           </div>
           <button className="flex items-center gap-2 hover:text-slate-900 transition-colors">
             <Settings className="h-4 w-4" />
-            Settings
+            Cài đặt
           </button>
         </div>
       </header>
 
       {/* Main Chat Area */}
-      <main className="col-start-2 overflow-y-auto px-8 py-8">
+      <main className="col-start-2 overflow-y-auto px-8 py-8 md:px-12 lg:px-20">
         <div className="mx-auto max-w-4xl space-y-8">
           {messages.length === 0 ? (
             <motion.div 
@@ -148,22 +150,25 @@ export default function App() {
             >
               <div className="mb-10 p-1 bg-gradient-to-tr from-indigo-500 to-emerald-400 rounded-3xl shrink-0">
                 <div className="bg-white rounded-[22px] px-8 py-10 shadow-xl border border-white/50">
-                   <Bot className="mx-auto mb-6 h-16 w-16 text-indigo-600" />
-                   <h2 className="mb-3 text-2xl font-black tracking-tight text-slate-900">Geometric Interface</h2>
+                   <Calculator className="mx-auto mb-6 h-16 w-16 text-indigo-600" />
+                   <h2 className="mb-3 text-2xl font-black tracking-tight text-slate-900">Chuyên Gia Toán Học AI</h2>
                    <p className="max-w-md text-slate-500 leading-relaxed">
-                     Trợ lý chatbot AI được tối ưu hóa cho tốc độ phản hồi thấp nhất sử dụng kiến trúc cân bằng hình học.
+                     Hệ thống được tối ưu hóa cho độ chính xác tính toán cao nhất. Sử dụng mô hình Pro để giải quyết các bài toán phức tạp.
                    </p>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4 w-full max-w-2xl">
-                {['Giải thích về Quantum Computing', 'Viết code Python cho web scraper', 'Tóm tắt lịch sử thế giới', 'Gợi ý món ăn tối'].map((suggest) => (
+                {['Tìm đạo hàm của hàm số $f(x) = \sin(x^2)$', 'Giải hệ phương trình: $x+y=5, 2x-y=1$', 'Tính tích phân $\int_0^\pi \sin(x) dx$', 'Chứng minh định lý Pythagoras'].map((suggest) => (
                   <button
                     key={suggest}
-                    onClick={() => setInput(suggest)}
+                    onClick={() => {
+                      const cleanSuggest = suggest.replace(/\$/g, '');
+                      setInput(cleanSuggest);
+                    }}
                     className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-all hover:border-indigo-400 hover:shadow-md active:scale-[0.98]"
                   >
-                    <p className="text-sm font-semibold text-slate-700">{suggest}</p>
-                    <Plus className="h-4 w-4 text-slate-300" />
+                    <p className="text-xs font-semibold text-slate-700 text-left line-clamp-2">{suggest.replace(/\$/g, '')}</p>
+                    <Plus className="h-4 w-4 text-slate-300 shrink-0 ml-2" />
                   </button>
                 ))}
               </div>
@@ -181,20 +186,25 @@ export default function App() {
                   <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-sm ${
                     message.role === 'user' ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-indigo-600'
                   }`}>
-                    {message.role === 'user' ? <User className="h-5 w-5" /> : <Bot className="h-5 w-5" />}
+                    {message.role === 'user' ? <User className="h-5 w-5" /> : <Sigma className="h-5 w-5" />}
                   </div>
-                  <div className={`max-w-[75%] rounded-2xl px-6 py-4 transition-all shadow-sm ${
+                  <div className={`max-w-[85%] sm:max-w-[80%] rounded-2xl px-6 py-4 transition-all shadow-sm ${
                     message.role === 'user' 
                       ? 'bg-slate-900 text-white rounded-br-none' 
                       : 'bg-white border border-slate-200 rounded-bl-none'
                   }`}>
                     <div className={`prose max-w-none ${message.role === 'user' ? 'prose-invert text-white' : 'text-slate-800'}`}>
-                      <ReactMarkdown>{message.content || (isLoading && message.role === 'assistant' ? '...' : '')}</ReactMarkdown>
+                      <ReactMarkdown 
+                        remarkPlugins={[remarkMath]} 
+                        rehypePlugins={[rehypeKatex]}
+                      >
+                        {message.content || (isLoading && message.role === 'assistant' ? 'Đang tính toán chính xác...' : '')}
+                      </ReactMarkdown>
                     </div>
-                    {message.role === 'assistant' && (
-                      <div className="mt-3 flex items-center gap-2">
-                         <span className="rounded bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-600">
-                           Latency: 184ms | Tokens: 42/s
+                    {message.role === 'assistant' && !isLoading && (
+                      <div className="mt-4 border-t border-slate-100 pt-2 flex items-center gap-2">
+                         <span className="rounded bg-indigo-50 px-2 py-0.5 font-mono text-[9px] font-bold text-indigo-600 uppercase tracking-tighter">
+                           Precision: High-Confidence | Engine: Gemini 3.1 Pro
                          </span>
                       </div>
                     )}
@@ -208,7 +218,7 @@ export default function App() {
       </main>
 
       {/* Input Area */}
-      <section className="col-start-2 bg-[#f8fafc] px-8 pb-8 pt-0 h-[100px]">
+      <section className="col-start-2 bg-[#f8fafc] px-8 pb-8 pt-0 h-[100px] md:px-12 lg:px-20">
         <div className="mx-auto max-w-4xl">
           <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-2 pr-3 shadow-lg shadow-slate-200/50 focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-100 transition-all">
             <input
@@ -220,7 +230,7 @@ export default function App() {
                   handleSend();
                 }
               }}
-              placeholder="Ask Gemini something..."
+              placeholder="Nhập bài toán cần giải chính xác..."
               className="flex-1 bg-transparent px-4 py-3 font-medium text-slate-800 placeholder-slate-400 outline-none"
             />
             <div className="flex items-center gap-2">
@@ -242,7 +252,7 @@ export default function App() {
           </div>
           <div className="mt-3 flex justify-center">
              <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
-               Powered by Google Gemini 1.5 Flash API
+               Chuyên gia toán học AI • Hoạt động với độ chính xác tối ưu
              </span>
           </div>
         </div>
@@ -250,5 +260,6 @@ export default function App() {
     </div>
   );
 }
+
 
 

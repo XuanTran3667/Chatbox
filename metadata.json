@@ -1,6 +1,6 @@
 {
-  "name": "FlashChat AI",
-  "description": "A high-performance chatbot powered by Gemini 1.5 Flash, optimized for ultra-low latency and smooth streaming responses.",
+  "name": "MathGenius AI",
+  "description": "Chuyên gia toán học AI tối ưu hóa cho độ chính xác tuyệt đối, hỗ trợ giải toán từ cơ bản đến nâng cao với định dạng LaTeX.",
   "requestFramePermissions": [],
   "majorCapabilities": []
 }

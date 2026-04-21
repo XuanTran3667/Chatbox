@@ -6,9 +6,17 @@ const genAI = new GoogleGenAI({
 });
 
 export async function* streamChat(messages: Message[]) {
-  const model = "gemini-3-flash-preview";
+  // switching to gemini-3.1-pro-preview for highest mathematical reasoning accuracy
+  const model = "gemini-3.1-pro-preview";
   
-  // Format history for Gemini
+  const systemInstruction = 
+    "Bạn là một chuyên gia toán học cao cấp với độ chính xác tuyệt đối. " +
+    "Nhiệm vụ của bạn là giải quyết các bài toán từ cơ bản đến phức tạp (Đại số, Giải tích, Hình học, Xác suất thống kê, v.v.). " +
+    "Luôn trình bày lời giải chi tiết theo từng bước (step-by-step) rõ ràng. " +
+    "Sử dụng định dạng LaTeX cho các công thức bài toán (ví dụ: $x^2$, $\\frac{a}{b}$, $\\int_a^b f(x)dx$). " +
+    "Kiểm tra lại kết quả tính toán ít nhất 2 lần trước khi phản hồi để đảm bảo tính chính xác cao nhất. " +
+    "Chỉ trả lời các câu hỏi liên quan đến Toán học. Nếu người dùng hỏi về chủ đề khác, hãy lịch sự từ chối và nhắc nhở rằng bạn là chuyên gia toán học.";
+
   const chatHistory = messages.slice(0, -1).map(msg => ({
     role: msg.role === 'user' ? 'user' : 'model',
     parts: [{ text: msg.content }]
@@ -24,10 +32,12 @@ export async function* streamChat(messages: Message[]) {
         { role: 'user', parts: [{ text: lastMessage }] }
       ],
       config: {
-        thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
-        temperature: 0.7,
-        topP: 0.8,
-        topK: 40,
+        systemInstruction,
+        // Pro models benefit from more reasoning, but we keep latency in mind.
+        // gemini-3.1-pro-preview doesn't support LOW/MINIMAL thinking level, but we want accuracy.
+        temperature: 0.1, // Lower temperature for higher precision in math
+        topP: 0.1,
+        topK: 1, // Focus on the most probable tokens for calculation accuracy
       }
     });
 
@@ -37,7 +47,8 @@ export async function* streamChat(messages: Message[]) {
       }
     }
   } catch (error) {
-    console.error("Gemini Streaming Error:", error);
+    console.error("Gemini Math Streaming Error:", error);
     throw error;
   }
 }
+
